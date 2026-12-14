@@ -137,7 +137,18 @@ page=1&type=community_reply&v=3
 { "sysmsg": { "count": 0, "len": 0, "msg": [] }, "status": "ok" }
 ```
 
-实测该账号没有系统消息（`msg` 为空数组），所以**消息条目的字段未知** ⚠️。结构上 `msg` 是数组，`count` / `len` 与其它两类同义。
+实测该账号没有系统消息（`msg` 为空数组）。`msg` 是数组，`count` / `len` 与其它两类同义。
+
+条目字段来自 App 的 `SysMsgType` 模型与 Web 前端渲染代码（2026-12-14 核对），**未取得真实消息样本** ⚠️：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `Mid` | int64 | 消息 ID（Web 列表用 `sys:${Mid}` 作 key） |
+| `Msg` | string | 系统消息正文（Web 原样按多行文本展示） |
+| `Time` | int | unix 秒 |
+| `Username` | string | 发送者名称；为空时 Web 回退显示「系統訊息」 |
+| `Avatar` | string | 头像路径（Web 用头像 URL 拼法显示） |
+| `Touid` | int64 | 目标用户 ID（语义未确认 ⚠️） |
 
 ## 已实测的边界
 

@@ -2,6 +2,36 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；本项目是文档项目，按 **ISO 日期（`YYYY-MM-DD`）** 分条记录，同一天多次整理按新→旧排列。
 
+## 2026-12-14 · 收藏 / 更新提醒 / 阅读进度 / 积分流水 / 搜索 / 分类 / 榜单
+
+清空「未收录 / 待整理」清单（除举报与 App 专用接口）：从 App APK 的 Retrofit 接口（`asia.noy.th.api`）与 Web bundle 定位端点，并用测试账号对只读端点与可逆的收藏/分类写操作做实测（已恢复原状）。
+
+### 新增文档
+
+- [favorites.md](./docs/user/favorites.md)：收藏列表 / toggle / add / delete / change / 批量、收藏分类 CRUD（`/api/v4/favorites/class/*`，分类 id 为 UUID 字符串）、动画收藏列表、旧版迁移。
+- [push.md](./docs/user/push.md)：收藏章节更新（`POST /api/v4/favorites/chapter_updates`，**JSON 请求体** `{"bids":[...]}`，1~20 项）与 `GET /api/v4/push`、`GET /api/v4/push/unread`、`POST /api/v4/push/set/read`。
+- [reading.md](./docs/user/reading.md)：`GET/POST /api/v4/sync/reading`（阅读进度）与 `POST /api/v3/history` / `history/clear`（浏览历史）。
+- [points.md](./docs/user/points.md)：`POST /api/v3/point_record` 积分流水。
+- [search.md](./docs/search.md)：`POST /api/v4/search/fetch`（`mode=default|tag|author`、`sort=views|favorites|rating`、`type=all|book|stream`、`finished=all|true|false`）。
+- [tags.md](./docs/tags.md)：`POST /api/bigtaglist` 分类卡片；点击分类走搜索 `mode=tag`。
+- [rankings.md](./docs/rankings.md)：`POST /api/b1/booklist`、`/api/v4/book/random`、`/api/readLeaderboard`、`/api/favLeaderboard`（`type=day|week|moon`）、`/api/proportion`、`/api/favoritesrecommend` 分页。
+- [stream.md](./docs/stream.md)：`/api/v3/stream_list`、`stream_info`、`get_stream_hash`、`stream_toggle_fav`（無权限返回 `noAccess`）。
+- 补全 [messages.md](./docs/user/messages.md) 的 `type=sysmsg` 条目字段（`Mid` / `Msg` / `Time` / `Username` / `Avatar` / `Touid`；来自 App 模型 + Web 渲染，无真实样本 ⚠️）。
+
+### 实测要点 / 坑
+
+- `favorites/get` 的 `class_map` 是 `Bid → 分类 id`，**未分类的值是空串 `""`**（不是 `"default"`）；UI 的 `all` / `stream` / `default` 三个伪分类不会出现在 `class/get` 返回里。
+- `favorites/add` 的 `class_id` 必填：`"default"` 或自定义分类 UUID；空串返回 `{"status":"class_id_err"}`。重复加同一本书返回 `added: false`（幂等）；新收藏 / toggle 加收藏默认进未分类。
+- 批量收藏接口的 `book_ids` 是**重复同名表单字段**（`book_ids=1&book_ids=2`）；`delete/batch` 的 `type` 默认 `book`。`change/batch` / `delete/batch` 已各用 1 条数据实测成功。
+- `favorites/chapter_updates` 是唯一用 **JSON 请求体** 的收藏接口；空 `bids` 或超过 20 项返回 `{"status":"bid_err","msg":"bids must contain 1 to 20 items"}`（HTTP 200）。
+- 阅读进度 GET 返回 **snake_case**（`has_data` / `sync_time`）；无进度时 `data: null, msg: "No reading progress on server"`。POST 写进度未实测（按 App 模型记，标 🟡/⚠️）。
+- 浏览历史：调一次 `GET /api/v4/book/<bid>` 打开书籍详情后再查 `history` 即出现 1 条 Book；**没有 `len`/`over`**，Web 按每页 20 条是否不足判断到底；`history/clear` 实测返回 `ok` 并清空。
+- 积分流水每页 **40 条**；`value` 是 1/100 积分（`100` = `+1.00`）；`comment` 直接返回英文文案（实测 `Sign In` / `Active`），不是稳定动作枚举。
+- 搜索 `mode`/`sort`/`type`/`finished` 的默认值在 Web 端会归一成空串，但服务端也接受字面量 `default`/`all`；响应条目是 `Union` 结构（`tags`/`pname`/`otag` 是数组，评分叫小写 `rating_sum`）。
+- 榜单：`/api/b1/booklist` 只接受 `sort=new|views|favorites|rating` + `finished`；`sort=random` 走 `/api/v4/book/random`，`sort=stream` 走 `/api/v3/stream_list`。排行榜的 `type` 是 `day|week|moon`（**不是 month**）。
+- 动画端点当前测试账号无观看权限，`stream_list` / `stream_info` / `get_stream_hash` 实测均返回 `{"status":"noAccess"}`；成功结构来自 App 模型与 Web 代码，标 🟡/⚠️。
+- README 的 NoyAcg-MCP 工具数顺手从 18 更新为 24；`openapi.yaml` 补齐上述全部 path/schema。
+
 ## 2026-11-08 · 帖子搜索：`filter` 参数
 
 一直把 `community_list` 的 `filter` 当作「未验证的过滤条件」传空串——实际上它就是站内的**「过滤」= 帖子搜索**：

@@ -24,6 +24,15 @@
 | `unauthorized.json` | 任意需要鉴权的接口 | 2026-10-26 | 会话失效时的统一响应 `{"status":"login"}` |
 | `book-detail-sample.json` | `GET /api/v4/book/<bid>` | 2026-10-27 | 书籍详情：`info` + `recommend` + 章节字典（每类截断到 2 条）+ 首屏评论 + 售价。用户/评论内容已打码 |
 | `book-comments-sample.json` | `GET /api/v4/comment/book/<bid>/comments` | 2026-10-27 | 评论分页形态：主键是 `cid`（不是 `rid`），`top_count` 语义未确认 |
+| `favorites-sample.json` | `POST /api/v4/favorites/get` | 2026-12-14 | 收藏列表样本（1 本书），保留 `class_map` 的 `Bid → 分类 id` 映射；分类 id 已替换为占位 UUID |
+| `favorites-class-sample.json` | `POST /api/v4/favorites/class/get` | 2026-12-14 | 收藏分类样本：`{id, name}`，`id` 为 UUID 字符串（样例已占位） |
+| `chapter-updates-sample.json` | `POST /api/v4/favorites/chapter_updates` | 2026-12-14 | 收藏章节更新查询成功响应；请求是 JSON 体 `{"bids":[...]}` |
+| `point-record-sample.json` | `POST /api/v3/point_record` | 2026-12-14 | 积分流水前 3 条；`value` 单位为 1/100 积分，`comment` 实测为英文 `Sign In` / `Active` |
+| `reading-progress-none.json` | `GET /api/v4/sync/reading/<bid>` | 2026-12-14 | 云端无阅读进度时的真实响应（`has_data: false`）；无 `has_data: true` 样本 |
+| `history-sample.json` | `POST /api/v3/history` | 2026-12-14 | 浏览历史样本（打开 1 本书详情后产生，1 条 Book） |
+| `search-book-sample.json` | `POST /api/v4/search/fetch` | 2026-12-14 | 综合搜索「狐」的 1 条结果（`source=book`）；搜索条目是 Union 结构 |
+| `bigtaglist-sample.json` | `POST /api/bigtaglist` | 2026-12-14 | 分类卡片全量快照（15 项，`allow-adult: false`）：`tag` / `search[]` / `cover` |
+| `booklist-sample.json` | `POST /api/b1/booklist` | 2026-12-14 | 最新列表（`sort=new`）截取的 1 条 Book + `len`（当时 46108） |
 
 ## 约定
 

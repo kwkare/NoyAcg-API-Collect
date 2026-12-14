@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: NoyAcg API（非官方整理）
-  version: 2026.10.27
+  version: 2026.12.14
   summary: noymanga.com 客户端 HTTP API 的非官方描述
   description: |
     NoyAcg（漫画・同人志社区）Web / App 客户端接口的非官方逆向整理，**仅供技术研究**。
@@ -42,6 +42,12 @@ tags:
     description: 图床与发帖
   - name: task
     description: 任务系统（签到记录）
+  - name: favorites
+    description: 收藏、收藏分类与动画收藏
+  - name: browse
+    description: 搜索、分类浏览、榜单与動畫列表
+  - name: reading
+    description: 阅读进度与浏览历史
 
 security:
   - session: []
@@ -731,6 +737,897 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookCommentsResult'
 
+  /api/v4/favorites/get:
+    post:
+      tags: [favorites]
+      summary: 收藏列表
+      description: |
+        `class` 为空串表示全部，`default` 表示未分类，自定义分类传 `class/get` 返回的 `id`。
+        响应里的 `class_map` 把 `Bid` 映射到自定义分类 id；**未分类的值是空串**。
+      operationId: getFavorites
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+                class:
+                  type: string
+                  default: ''
+                filter:
+                  type: string
+                  default: ''
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 收藏列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoritesResult'
+
+  /api/v4/favorites/toggle:
+    post:
+      tags: [favorites]
+      summary: 收藏开关（toggle）
+      description: 切换收藏状态；新加的收藏默认进未分类。响应没有 added 字段，需要回读确认。
+      operationId: toggleFavorite
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [bid]
+              properties:
+                bid:
+                  type: integer
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/add:
+    post:
+      tags: [favorites]
+      summary: 加入收藏（指定分类）
+      description: '`class_id` 必填：自定义分类 UUID 或 `default`；空串返回 `{"status":"class_id_err"}`。重复添加返回 `added: false`。'
+      operationId: addFavorite
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [bid, class_id]
+              properties:
+                bid:
+                  type: integer
+                class_id:
+                  type: string
+                  description: 自定义分类 id 或 `default`
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 添加结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteAddResult'
+
+  /api/v4/favorites/delete:
+    post:
+      tags: [favorites]
+      summary: 删除收藏
+      operationId: deleteFavorite
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [bid]
+              properties:
+                bid:
+                  type: integer
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/change:
+    post:
+      tags: [favorites]
+      summary: 移动收藏分类
+      operationId: changeFavoriteClass
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [bid, class]
+              properties:
+                bid:
+                  type: integer
+                class:
+                  type: string
+                  description: 目标分类 id 或 `default`
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/change/batch:
+    post:
+      tags: [favorites]
+      summary: 批量移动收藏分类
+      description: '`book_ids` 是重复同名表单字段（`book_ids=1&book_ids=2`）。'
+      operationId: changeFavoriteClassBatch
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [book_ids, class]
+              properties:
+                book_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                class:
+                  type: string
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/delete/batch:
+    post:
+      tags: [favorites]
+      summary: 批量删除收藏
+      description: '`book_ids` 是重复同名表单字段；`type` 在 App 的默认值是 `book`。'
+      operationId: deleteFavoriteBatch
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [book_ids]
+              properties:
+                book_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                type:
+                  type: string
+                  default: book
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/class/get:
+    post:
+      tags: [favorites]
+      summary: 收藏分类列表
+      description: 只返回自定义分类；`all` / `stream` / `default` 是前端伪分类，不在响应里。
+      operationId: getFavoriteClasses
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 分类列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoritesClassResult'
+
+  /api/v4/favorites/class/add:
+    post:
+      tags: [favorites]
+      summary: 新增收藏分类
+      description: 成功只返回 `{"status":"ok"}`，不返回新分类 id；需要再查 `class/get`。
+      operationId: addFavoriteClass
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/class/edit:
+    post:
+      tags: [favorites]
+      summary: 编辑收藏分类
+      operationId: editFavoriteClass
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [class_id, name]
+              properties:
+                class_id:
+                  type: string
+                name:
+                  type: string
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/class/delete:
+    post:
+      tags: [favorites]
+      summary: 删除收藏分类
+      operationId: deleteFavoriteClass
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [class_id]
+              properties:
+                class_id:
+                  type: string
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/favorites/migrate:
+    post:
+      tags: [favorites]
+      summary: 从旧版导入收藏
+      description: Web「從舊版轉移」按钮调用；会写入收藏数据，不保留旧版分类。本仓库未实测。
+      operationId: migrateFavorites
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 导入结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportFavoritesResult'
+
+  /api/v4/favorites/stream/get:
+    post:
+      tags: [favorites]
+      summary: 动画收藏列表
+      description: '`data[]` 是 `Stream` 对象；切换收藏用 `/api/v3/stream_toggle_fav`。'
+      operationId: getFavoriteStreams
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+                stream_all:
+                  type: string
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 动画收藏列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoritesStreamResult'
+
+  /api/v4/favorites/chapter_updates:
+    post:
+      tags: [favorites]
+      summary: 批量查询收藏章节更新
+      description: |
+        请求体是 **JSON**（不是表单）：`{"bids":[66377]}`，`bids` 必须 1~20 项。
+        空数组 / 超过 20 项返回 `{"status":"bid_err","msg":"bids must contain 1 to 20 items"}`（HTTP 200）。
+      operationId: getFavoriteChapterUpdates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChapterUpdatesRequest'
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 更新状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChapterUpdatesResult'
+
+  /api/v4/push:
+    get:
+      tags: [user]
+      summary: 推送 / 更新列表
+      description: 'GET 请求，无参数。条目结构 `PushItem` 来自 App 模型（本仓库仅实测空列表）。'
+      operationId: getPushList
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 推送列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushDataResult'
+
+  /api/v4/push/unread:
+    get:
+      tags: [user]
+      summary: 未读推送
+      operationId: getPushUnread
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 未读推送列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushDataResult'
+
+  /api/v4/push/set/read:
+    post:
+      tags: [user]
+      summary: 标记某部作品推送已读
+      operationId: setPushRead
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [comic_id]
+              properties:
+                comic_id:
+                  type: integer
+                  format: int64
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v4/sync/reading/{bid}:
+    get:
+      tags: [reading]
+      summary: 读取云端阅读进度
+      description: '无进度时返回 `data: null, has_data: false, msg: "No reading progress on server"`。'
+      operationId: getReadingProgress
+      parameters:
+        - name: bid
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 阅读进度
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingGetResult'
+
+  /api/v4/sync/reading:
+    post:
+      tags: [reading]
+      summary: 上传阅读进度
+      description: '⚠️ 本仓库未实测写进度（避免修改账号状态）；响应字段来自 App 模型。'
+      operationId: pushReadingProgress
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [bid, chapter_id]
+              properties:
+                bid:
+                  type: integer
+                  format: int64
+                chapter_id:
+                  type: integer
+                  format: int64
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 同步结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingPostResult'
+
+  /api/v3/history:
+    post:
+      tags: [reading]
+      summary: 浏览历史
+      description: '`start` 是偏移量（已加载条数），第一页传 0；响应没有 len/over，Web 按每页 20 条判断到底。'
+      operationId: getBrowseHistory
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [start]
+              properties:
+                start:
+                  type: integer
+                  minimum: 0
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 浏览历史
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryResult'
+
+  /api/v3/history/clear:
+    post:
+      tags: [reading]
+      summary: 清空浏览历史
+      description: 删除账号下全部云端浏览历史，不可恢复。
+      operationId: clearBrowseHistory
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleResult'
+
+  /api/v3/point_record:
+    post:
+      tags: [user]
+      summary: 积分流水
+      description: '每页 40 条；`value` 单位是 1/100 积分（100 = +1.00）；响应没有 count/over。'
+      operationId: getPointRecords
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 积分记录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PointRecordResult'
+
+  /api/v4/search/fetch:
+    post:
+      tags: [browse]
+      summary: 搜索书籍 / 动画
+      description: |
+        默认选项在 Web 端会归一成空串；服务端同时接受字面量 `default` / `all`。
+        搜索范围不含社区帖子（帖子搜索用 `/api/v3/community_list` 的 `filter`）。
+      operationId: searchBooks
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  type: string
+                mode:
+                  type: string
+                  enum: ['', default, tag, author]
+                  default: ''
+                sort:
+                  type: string
+                  enum: ['', default, views, favorites, rating]
+                  default: ''
+                type:
+                  type: string
+                  enum: ['', all, book, stream]
+                  default: ''
+                finished:
+                  type: string
+                  enum: ['', all, 'true', 'false']
+                  default: ''
+                page:
+                  type: integer
+                  minimum: 1
+                  default: 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 搜索结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+
+  /api/bigtaglist:
+    post:
+      tags: [browse]
+      summary: 分类卡片列表（标签）
+      description: 无请求体；点击分类后走搜索 `mode=tag`（Web 用 `search[]` 空格拼接，空则退回 `tag`）。
+      operationId: getBigTagList
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 分类列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BigTagListResult'
+
+  /api/b1/booklist:
+    post:
+      tags: [browse]
+      summary: 最新 / 书籍列表（分页）
+      description: |
+        注意路径是 `/api/b1/booklist`。只接受 `new` / `views` / `favorites` / `rating` 四种 sort；
+        UI 的 random 走 `/api/v4/book/random`，stream 走 `/api/v3/stream_list`。
+      operationId: getBookList
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+                sort:
+                  type: string
+                  enum: [new, views, favorites, rating]
+                  default: new
+                finished:
+                  type: string
+                  enum: ['', 'true', 'false']
+                  default: ''
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 书籍列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookListResult'
+
+  /api/v4/book/random:
+    post:
+      tags: [browse]
+      summary: 随机书籍（20 本）
+      description: '无请求体、无分页；响应 `{status, data: Book[]}`。'
+      operationId: getRandomBooks
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 随机书籍
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RandomBookResult'
+
+  /api/readLeaderboard:
+    post:
+      tags: [browse]
+      summary: 阅读排行榜（日 / 週 / 月）
+      operationId: getReadLeaderboard
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page, type]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+                type:
+                  type: string
+                  enum: [day, week, moon]
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 阅读榜
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResult'
+
+  /api/favLeaderboard:
+    post:
+      tags: [browse]
+      summary: 收藏排行榜（日 / 週 / 月）
+      operationId: getFavLeaderboard
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page, type]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+                type:
+                  type: string
+                  enum: [day, week, moon]
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 收藏榜
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResult'
+
+  /api/proportion:
+    post:
+      tags: [browse]
+      summary: 高质排行榜（分页）
+      operationId: getProportionRanking
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 高质榜
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResult'
+
+  /api/favoritesrecommend:
+    post:
+      tags: [browse]
+      summary: 收藏推荐（分页）
+      operationId: getFavoritesRecommend
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 收藏推荐
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResult'
+
+  /api/v3/stream_list:
+    post:
+      tags: [browse]
+      summary: 動畫 / 流媒體列表
+      description: 无流媒体观看权限时返回 `{"status":"noAccess"}`（HTTP 200）。
+      operationId: getStreamList
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+                stream_all:
+                  type: string
+                  description: Web 固定传 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 動畫列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamListResult'
+
+  /api/v3/stream_info:
+    post:
+      tags: [browse]
+      summary: 動畫详情
+      operationId: getStreamInfo
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [sid]
+              properties:
+                sid:
+                  type: integer
+                  format: int64
+                stream_all:
+                  type: string
+                  description: Web 传 1
+                version:
+                  type: integer
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 動畫详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamInfoResult'
+
+  /api/v3/get_stream_hash:
+    post:
+      tags: [browse]
+      summary: 動畫播放列表 hash
+      operationId: getStreamHash
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [sid, page]
+              properties:
+                sid:
+                  type: integer
+                  format: int64
+                page:
+                  type: integer
+                  minimum: 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: hash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamHashResult'
+
+  /api/v3/stream_toggle_fav:
+    post:
+      tags: [favorites]
+      summary: 收藏 / 取消收藏動畫（toggle）
+      operationId: toggleStreamFavorite
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [sid]
+              properties:
+                sid:
+                  type: integer
+                  format: int64
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 操作结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamToggleResult'
+
 components:
   securitySchemes:
     session:
@@ -890,6 +1787,31 @@ components:
           type: integer
         favorites:
           type: integer
+        domain:
+          type: string
+          description: '媒体域名（App 模型；成功样本未取得）⚠️'
+        version:
+          type: integer
+          description: '版本号（App 模型；成功样本未取得）⚠️'
+        series:
+          type: array
+          description: '季 / 系列列表（App 模型；成功样本未取得）⚠️'
+          items:
+            type: object
+            properties:
+              sid:
+                type: integer
+                format: int64
+              id:
+                type: integer
+                format: int64
+              path:
+                type: string
+              sort:
+                type: integer
+              created_at:
+                type: integer
+                format: int64
 
     HomeResult:
       type: object
@@ -1440,9 +2362,9 @@ components:
               type: integer
             msg:
               type: array
-              description: 系统消息条目结构未观察到（实测恒为空）
+              description: 系统消息条目（字段来自 App 模型与 Web 渲染，实测恒为空）
               items:
-                type: object
+                $ref: '#/components/schemas/SysMsgItem'
 
     LikeResult:
       type: object
@@ -1635,3 +2557,435 @@ components:
             top_count:
               type: integer
               description: 语义未确认 ⚠️
+
+    FavoritesClass:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 分类 id，实测 UUID 字符串
+        name:
+          type: string
+
+    FavoritesClassResult:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoritesClass'
+
+    FavoritesResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        count:
+          type: integer
+          description: 当前筛选条件下的收藏总数
+        class_map:
+          type: object
+          description: '`Bid` 字符串 → 自定义分类 id；未分类为空串 ""'
+          additionalProperties:
+            type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+
+    FavoriteAddResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, class_id_err]
+        added:
+          type: boolean
+          description: 本次是否新加了收藏；已收藏时为 false（幂等）；class_id_err 时无此字段
+
+    ImportFavoritesResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        count:
+          type: integer
+          description: 导入数量（来自 App 模型，未实测）
+
+    FavoritesStreamResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stream'
+
+    ChapterUpdatesRequest:
+      type: object
+      required: [bids]
+      properties:
+        bids:
+          type: array
+          description: 1~20 个书籍 Bid
+          minItems: 1
+          maxItems: 20
+          items:
+            type: integer
+            format: int64
+
+    ChapterUpdateItem:
+      type: object
+      properties:
+        bid:
+          type: integer
+          format: int64
+        has_update:
+          type: boolean
+
+    ChapterUpdatesResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, bid_err]
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChapterUpdateItem'
+        msg:
+          type: string
+          description: bid_err 时的错误提示
+
+    PushItem:
+      type: object
+      description: 来自 App 模型 PushType，未取得非空真实样本
+      properties:
+        bid:
+          type: integer
+          format: int64
+        create_time:
+          type: integer
+          format: int64
+        name:
+          type: string
+        update_id:
+          type: integer
+          format: int64
+
+    PushDataResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushItem'
+        message:
+          type: string
+
+    ReadingProgress:
+      type: object
+      description: 云端阅读进度；字段名为 snake_case（App 内部模型为 camelCase）
+      properties:
+        bid:
+          type: integer
+          format: int64
+        chapter_id:
+          type: integer
+          format: int64
+        uid:
+          type: integer
+          format: int64
+        updated_at:
+          type: integer
+          format: int64
+
+    ReadingGetResult:
+      type: object
+      required: [status, has_data]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        has_data:
+          type: boolean
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/ReadingProgress'
+            - type: 'null'
+        msg:
+          type: string
+        sync_time:
+          type: integer
+          format: int64
+
+    ReadingPostResult:
+      type: object
+      description: 字段来自 App 模型 ReadingSyncPostResponse，未实测写入
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        accepted:
+          type: boolean
+        has_data:
+          type: boolean
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/ReadingProgress'
+            - type: 'null'
+        msg:
+          type: string
+        sync_time:
+          type: integer
+          format: int64
+
+    HistoryResult:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+
+    PointRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        value:
+          type: integer
+          description: 1/100 积分单位；100 = +1.00
+        time:
+          type: integer
+          format: int64
+        comment:
+          type: string
+          description: 展示文案（实测 Sign In / Active），不是稳定枚举
+
+    PointRecordResult:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointRecord'
+
+    SearchItem:
+      type: object
+      description: 搜索结果条目（App 模型 Union）
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 'book 为 Bid；stream 条目为负数（Web 用 -id 当 sid）'
+        name:
+          type: string
+        description:
+          type: string
+        author:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        pname:
+          type: array
+          items:
+            type: string
+        otag:
+          type: array
+          items:
+            type: string
+        time:
+          type: integer
+          format: int64
+        views:
+          type: integer
+        favorites:
+          type: integer
+        F:
+          type: boolean
+          description: 当前用户是否已收藏
+        source:
+          type: string
+          enum: [book, stream]
+        mode:
+          type: integer
+        adult:
+          type: integer
+          enum: [0, 1]
+        status:
+          type: integer
+          enum: [0, 1]
+        publish_year:
+          type: string
+        rating_sum:
+          type: number
+          format: float
+          description: 10 分制评分，对应 Book.RatingSUM
+
+    SearchResult:
+      type: object
+      required: [status, count, data]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        count:
+          type: integer
+          format: int64
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchItem'
+
+    BigTag:
+      type: object
+      properties:
+        tag:
+          type: string
+        search:
+          type: array
+          items:
+            type: string
+        cover:
+          type: integer
+          description: 封面书籍 Bid；0 表示无封面
+
+    BigTagListResult:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BigTag'
+
+    BookListResult:
+      type: object
+      required: [status, info, len]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        info:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+        len:
+          type: integer
+          format: int64
+          description: 当前筛选下的总数（用于分页）
+
+    RandomBookResult:
+      type: object
+      required: [status, data]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+
+    LeaderboardResult:
+      type: object
+      required: [status, info, len]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        info:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+        len:
+          type: integer
+          format: int64
+          description: Web 用它算总页数；语义偏向可排行总量 ⚠️
+
+    StreamListResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, noAccess, login]
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stream'
+        len:
+          type: integer
+
+    StreamInfoResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, noAccess, login]
+        data:
+          $ref: '#/components/schemas/Stream'
+
+    StreamHashResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, noAccess, login]
+        hash:
+          type: string
+
+    StreamToggleResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, noAccess, login]
+
+    SysMsgItem:
+      type: object
+      description: 系统消息条目（来自 App SysMsgType 模型与 Web 渲染，无真实样本 ⚠️）
+      properties:
+        Mid:
+          type: integer
+          format: int64
+          description: 消息 ID
+        Msg:
+          type: string
+        Time:
+          type: integer
+          format: int64
+        Username:
+          type: string
+          description: 为空时 Web 回退显示「系統訊息」
+        Avatar:
+          type: string
+        Touid:
+          type: integer
+          format: int64
+          description: 语义未确认 ⚠️

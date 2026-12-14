@@ -1,0 +1,31 @@
+{
+  "class_map": {
+    "66377": "b1f4c2d0-5a6e-4f7b-9c8d-1e2f3a4b5c6d"
+  },
+  "count": 1,
+  "data": [
+    {
+      "Bid": 66377,
+      "Mode": 1,
+      "Bookname": "真白老師一點都不温柔",
+      "alias": "真白先生是甘くない",
+      "Description": "「老師，這個，是戀愛嗎…！？」 班上成績墊底的若子， 耶誕節將至，媽媽幫她請了家庭教師！ 來的人是個帥哥，卻是超嚴格的真白老師……！？",
+      "Author": "夏园豪华",
+      "Pname": "未知",
+      "Ptag": "戀愛 搞笑",
+      "Otag": "原創",
+      "Time": 1797246429,
+      "Views": 75,
+      "Favorites": 2,
+      "F": true,
+      "Len": 2,
+      "Adult": 0,
+      "Status": 0,
+      "publish_year": "2026",
+      "RatingSUM": 5,
+      "RatingCount": 0,
+      "RatingBayes": 5
+    }
+  ],
+  "status": "ok"
+}

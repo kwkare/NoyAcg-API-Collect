@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 书籍详情 | `/api/v4/book/<bid>` | `GET` |
 | 书籍评论（分页） | `/api/v4/comment/book/<bid>/comments?page=<n>` | `GET` |
-| 阅读进度（未整理） | `/api/v4/sync/reading/<bid>` | `GET` |
+| 阅读进度 | [`GET /api/v4/sync/reading/<bid>`](../user/reading.md) | `GET` |
 
 | 项目 | 内容 |
 | --- | --- |
