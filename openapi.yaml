@@ -1628,6 +1628,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/StreamToggleResult'
 
+  /api/v3/store_list:
+    post:
+      tags: [user]
+      summary: 积分商店商品列表
+      description: |
+        `data[].price` 单位是 1/100 积分（1500 = 15.00 积分）；`amount=-1` 为不限量，>=0 为剩余数量。
+        `time` 里 `"1"` 是流媒体到期时间戳、`"2"` 是额外注册名额数量，`uid` 是用户 ID（解析时可忽略）。
+      operationId: getStoreList
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [page]
+              properties:
+                page:
+                  type: integer
+                  minimum: 1
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 商品列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreListResult'
+
+  /api/v3/buy_store:
+    post:
+      tags: [user]
+      summary: 购买积分商店商品
+      description: |
+        会真实扣除积分且不可逆（成功扣 `price/100` 积分）。
+        `status` 是接口特有枚举：`ok` / `not_found` / `amount`（积分不足）/ `login`。
+      operationId: buyStoreItem
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: integer
+                  description: 商品 id（来自 store_list）
+      responses:
+        '4XX':
+          description: 客户端侧异常（限流 / 参数不合法），具体码未整理
+        '200':
+          description: 购买结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBuyResult'
+
 components:
   securitySchemes:
     session:
@@ -2989,3 +3047,58 @@ components:
           type: integer
           format: int64
           description: 语义未确认 ⚠️
+
+    StoreItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        des:
+          type: string
+        image:
+          type: string
+          description: 商品图路径（相对图床根地址；以 http 开头则直接使用）
+        price:
+          type: integer
+          description: 价格，单位 1/100 积分（1500 = 15.00 积分）
+        amount:
+          type: integer
+          description: 库存 / 剩余数量；-1 表示不限量
+        sort:
+          type: integer
+
+    StoreListResult:
+      type: object
+      required: [status, data, len]
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreItem'
+        len:
+          type: integer
+          description: 商品总数
+        buy:
+          type: array
+          description: 实测为空数组，语义未确认 ⚠️
+          items:
+            type: integer
+        time:
+          type: object
+          description: '账号拥有状态映射：uid 为用户 ID（忽略）；"1" 为流媒体到期时间戳；"2" 为额外注册名额数量'
+          additionalProperties:
+            type: integer
+
+    StoreBuyResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, not_found, amount, login]
+          description: amount = 积分不足；not_found = 商品不存在
+

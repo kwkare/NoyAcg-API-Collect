@@ -33,6 +33,9 @@
 | `search-book-sample.json` | `POST /api/v4/search/fetch` | 2026-12-14 | 综合搜索「狐」的 1 条结果（`source=book`）；搜索条目是 Union 结构 |
 | `bigtaglist-sample.json` | `POST /api/bigtaglist` | 2026-12-14 | 分类卡片全量快照（15 项，`allow-adult: false`）：`tag` / `search[]` / `cover` |
 | `booklist-sample.json` | `POST /api/b1/booklist` | 2026-12-14 | 最新列表（`sort=new`）截取的 1 条 Book + `len`（当时 46108） |
+| `store-list-sample.json` | `POST /api/v3/store_list` | 2026-12-14 | 积分商店 5 件商品全量快照；`time.uid` 已替换为占位符 12345 |
+| `stream-info-sample.json` | `POST /api/v3/stream_info` | 2026-12-14 | 有流媒体权限时的真实详情（含 `domain` / `version` / `series` 11 项）；公开内容，无账号信息 |
+| `favorites-stream-sample.json` | `POST /api/v4/favorites/stream/get` | 2026-12-14 | 動畫收藏非空样本（1 部，收藏后抓取；随后已取消收藏） |
 
 ## 约定
 

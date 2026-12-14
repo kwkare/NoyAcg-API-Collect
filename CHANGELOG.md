@@ -2,6 +2,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；本项目是文档项目，按 **ISO 日期（`YYYY-MM-DD`）** 分条记录，同一天多次整理按新→旧排列。
 
+## 2026-12-14 · 积分商店与流媒体实测
+
+- 新增 [store.md](./docs/user/store.md)：`POST /api/v3/store_list`（`data[].price` 单位是 **1/100 积分**，`1500` = `15.00` 积分；`amount=-1` 为不限量，>=0 为剩余；`time` 映射里 `"1"` = 流媒体到期时间戳、`"2"` = 额外注册名额数量，另混有 `uid` 字段需忽略；`buy` 实测为空）与 `POST /api/v3/buy_store`（成功 `ok` / 商品不存在 `not_found` / 积分不足 `amount`；HTTP 恒 200；扣积分不可逆）。
+- 实测购买 `id=1`「Noy 流媒體」（`price=1500` = 15.00 积分）成功后 `store_list.time["1"]` 更新为购买时刻 + 1 个月的到期时间，账号积分相应扣除；未购买前 `stream_*` 返回 `noAccess`，购买后可正常访问。
+- [stream.md](./docs/stream.md) 从“仅 `noAccess`”升级为 ✅ 实测：`stream_list`（`len=96`，每页 20）、`stream_info`（含 `domain` / `version` / `series` 11 项）、`get_stream_hash`（返回十六进制 hash）、`stream_toggle_fav`（toggle 后 `f` 同步变化）、`favorites/stream/get`（非空样本 `count=1`）。`favorites/stream/get` 与 `favorites/migrate` 的校验标记同步更新（migrate 仍未实测 ⚠️）。
+- 新增 fixtures：`store-list-sample.json`（`time.uid` 已占位）、`stream-info-sample.json`、`favorites-stream-sample.json`；OpenAPI 补 `/api/v3/store_list`、`/api/v3/buy_store` 及对应 schema。
+- README 接口表补积分商店、更新動畫/收藏校验状态，待整理清单移除积分商店；NoyAcg-MCP 工具数从 24 更新为 46。
+
 ## 2026-12-14 · 收藏 / 更新提醒 / 阅读进度 / 积分流水 / 搜索 / 分类 / 榜单
 
 清空「未收录 / 待整理」清单（除举报与 App 专用接口）：从 App APK 的 Retrofit 接口（`asia.noy.th.api`）与 Web bundle 定位端点，并用测试账号对只读端点与可逆的收藏/分类写操作做实测（已恢复原状）。

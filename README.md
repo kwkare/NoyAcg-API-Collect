@@ -5,7 +5,7 @@
 > NoyAcg（[noymanga.com](https://noymanga.com)，漫画・同人志社区）Web / App 客户端 HTTP API 的**非官方**整理笔记。
 > 纯文档项目，没有官方支持，接口随时可能变更。
 >
-> 🔌 想要开箱即用的 agent 集成？见 **[NoyAcg-MCP](https://github.com/kwkare/NoyAcg-MCP)** —— 基于本仓库契约实现的 stdio MCP server（24 个工具 / 6 个资源 / 写操作审计）。
+> 🔌 想要开箱即用的 agent 集成？见 **[NoyAcg-MCP](https://github.com/kwkare/NoyAcg-MCP)** —— 基于本仓库契约实现的 stdio MCP server（46 个工具 / 6 个资源 / 写操作审计）。
 
 | 项目 | 内容 |
 | --- | --- |
@@ -59,16 +59,17 @@
 | 收藏列表 | `POST /api/v4/favorites/get` | Cookie | ✅ 2026-12-14（可逆实测） | [favorites](./docs/user/favorites.md) |
 | 收藏增删 / 移动 | `POST /api/v4/favorites/toggle`、`add`、`delete`、`change`、`change/batch`、`delete/batch` | Cookie | ✅ 2026-12-14（批量各测 1 条） | [favorites](./docs/user/favorites.md) |
 | 收藏分类 | `POST /api/v4/favorites/class/get`、`add`、`edit`、`delete` | Cookie | ✅ 2026-12-14（可逆实测） | [favorites](./docs/user/favorites.md) |
-| 动画收藏 / 旧版迁移 | `POST /api/v4/favorites/stream/get`、`POST /api/v4/favorites/migrate` | Cookie | 🟡 stream 仅空样本；migrate 未实测 | [favorites](./docs/user/favorites.md) |
+| 动画收藏 / 旧版迁移 | `POST /api/v4/favorites/stream/get`、`POST /api/v4/favorites/migrate` | Cookie | ✅ stream/get 实测；⚠️ migrate 未实测 | [favorites](./docs/user/favorites.md) |
 | 收藏章节更新 | `POST /api/v4/favorites/chapter_updates`（JSON） | Cookie | ✅ 2026-12-14（含 `bid_err` 分支） | [push](./docs/user/push.md) |
 | 推送 / 未读 / 已读 | `GET /api/v4/push`、`GET /api/v4/push/unread`、`POST /api/v4/push/set/read` | Cookie | 🟡 已实测空列表；字段来自 App 模型 | [push](./docs/user/push.md) |
 | 阅读进度 | `GET /api/v4/sync/reading/<bid>`、`POST /api/v4/sync/reading` | Cookie | ✅ GET 空进度；🟡 POST 静态模型 | [reading](./docs/user/reading.md) |
 | 浏览历史 | `POST /api/v3/history`、`POST /api/v3/history/clear` | Cookie | ✅ 2026-12-14（生成 1 条后清空实测） | [reading](./docs/user/reading.md) |
 | 积分流水 | `POST /api/v3/point_record` | Cookie | ✅ 2026-12-14（40 条/页） | [points](./docs/user/points.md) |
+| 积分商店 | `POST /api/v3/store_list`、`POST /api/v3/buy_store` | Cookie | ✅ 2026-12-14（含 `not_found` / `amount` 分支） | [store](./docs/user/store.md) |
 | 搜索书籍 / 动画 | `POST /api/v4/search/fetch` | Cookie | ✅ 2026-12-14 | [search](./docs/search.md) |
 | 分类浏览 | `POST /api/bigtaglist` | Cookie | ✅ 2026-12-14 | [tags](./docs/tags.md) |
 | 最新 / 榜单分页 | `POST /api/b1/booklist`、`POST /api/readLeaderboard`、`POST /api/favLeaderboard`、`POST /api/proportion`、`POST /api/favoritesrecommend`、`POST /api/v4/book/random` | Cookie | ✅ 2026-12-14 | [rankings](./docs/rankings.md) |
-| 動畫列表 / 详情 | `POST /api/v3/stream_list`、`stream_info`、`get_stream_hash`、`stream_toggle_fav` | Cookie | 🟡 无观看权限（`noAccess`），结构来自 App 模型 | [stream](./docs/stream.md) |
+| 動畫列表 / 详情 | `POST /api/v3/stream_list`、`stream_info`、`get_stream_hash`、`stream_toggle_fav` | Cookie | ✅ 2026-12-14（需流媒体权限；无权限返回 `noAccess`） | [stream](./docs/stream.md) |
 | 表情包 | 无 API（前端硬编码） | — | ✅ 2026-10-27 | [stickers](./docs/community/stickers.md) |
 
 机器可读版本：[`openapi.yaml`](./openapi.yaml)（OpenAPI 3.1，覆盖上面全部端点）。
@@ -140,7 +141,7 @@ curl -s -b jar.txt -X POST "$BASE/api/home" \
 
 - 举报
 - App（`platform=android`）专用接口
-- 本次从 App 静态分析顺带发现、尚未展开的端点：积分商店（`/api/v3/store_list`、`/api/v3/buy_store`）、下载（`/api/getDownload`、`/api/downloads`、`/api/v3/download/{id}`）、评分（`GET/POST /api/v4/book/rating/{id}`）、资料与隐私设置（`/api/v3/get_profile_setting`、`/api/v3/set_profile`、`/api/v3/user_profile`）、账号安全（`/api/v3/reset_email`、`/api/reset_name`）等
+- 本次从 App 静态分析顺带发现、尚未展开的端点：下载（`/api/getDownload`、`/api/downloads`、`/api/v3/download/{id}`）、评分（`GET/POST /api/v4/book/rating/{id}`）、资料与隐私设置（`/api/v3/get_profile_setting`、`/api/v3/set_profile`、`/api/v3/user_profile`）、账号安全（`/api/v3/reset_email`、`/api/reset_name`）等
 
 ## 仓库结构
 
@@ -157,9 +158,10 @@ curl -s -b jar.txt -X POST "$BASE/api/home" \
 │   ├── tags.md            分类浏览（标签）
 │   ├── rankings.md        最新 / 榜单 / 推荐分页
 │   ├── stream.md          動畫 / 流媒体列表、详情与收藏
+│   ├── user/store.md      积分商店
 │   ├── auth/              login / session（cookie 机制）
 │   ├── book/              漫画详情与评论（GET 接口）
-│   ├── user/              userinfo / badge / set_badge_show / messages / favorites / reading / points / push
+│   ├── user/              userinfo / badge / set_badge_show / messages / favorites / reading / points / push / store
 │   ├── task/              signin（记录查询 + 执行签到）
 │   └── community/         图床 token / 上传 / 发帖 / 列表 / 详情与评论 / 表情包
 ├── fixtures/              原始响应样例（已脱敏，供测试与对比）

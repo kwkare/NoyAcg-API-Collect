@@ -1,0 +1,57 @@
+{
+  "buy": [],
+  "data": [
+    {
+      "id": 5,
+      "name": "100 天簽到紀念徽章",
+      "des": "如果你的歷史最高連續簽到天數 >= 100，就可以兌換這個徽章（如果你不滿足條件，兌換會拋出錯誤）",
+      "image": "/image/100-badge-full.webp",
+      "price": 1000,
+      "amount": -1,
+      "sort": 0
+    },
+    {
+      "id": 3,
+      "name": "諾莉亞的凝視（徽章）",
+      "des": "在你的名字後面添加一個徽章，帶上它可以讓你看起來有非常多積分（？）",
+      "image": "/image/nry-bgem.webp",
+      "price": 10000,
+      "amount": 0,
+      "sort": 0
+    },
+    {
+      "id": 2,
+      "name": "額外注冊名額",
+      "des": "購買后可以為你的邀請碼增加一個注冊名額，不和全站限制共享。",
+      "image": "/file/store/stream.webp",
+      "price": 2500,
+      "amount": 0,
+      "sort": 0
+    },
+    {
+      "id": 1,
+      "name": "Noy 流媒體",
+      "des": "(測試專案，資源較少) 購買後可以獲得一個月的流媒體權限，内含番劇的在綫觀看",
+      "image": "/file/store/stream.webp",
+      "price": 1500,
+      "amount": 12914,
+      "sort": 0
+    },
+    {
+      "id": 6,
+      "name": "7 日內補簽到",
+      "des": "補充一個 7 日內的缺失簽到日（包括今日！！）",
+      "image": "/image/fix.webp",
+      "price": 5000,
+      "amount": 3193,
+      "sort": 1
+    }
+  ],
+  "len": 5,
+  "status": "ok",
+  "time": {
+    "uid": 12345,
+    "1": 0,
+    "2": 0
+  }
+}

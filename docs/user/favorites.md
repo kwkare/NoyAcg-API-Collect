@@ -23,7 +23,7 @@
 | 新增收藏分类 | `POST /api/v4/favorites/class/add` | ✅ 2026-12-14 |
 | 编辑收藏分类 | `POST /api/v4/favorites/class/edit` | ✅ 2026-12-14 |
 | 删除收藏分类 | `POST /api/v4/favorites/class/delete` | ✅ 2026-12-14 |
-| 动画收藏列表 | `POST /api/v4/favorites/stream/get` | 🟡 2026-12-14（仅空列表） |
+| 动画收藏列表 | `POST /api/v4/favorites/stream/get` | ✅ 2026-12-14（空列表 + 收藏后非空均实测） |
 | 从旧版导入收藏 | `POST /api/v4/favorites/migrate` | ⚠️ 未实测（会写入数据） |
 
 > 收藏的章节更新查询 `POST /api/v4/favorites/chapter_updates` 见 [推送与收藏更新](./push.md)。
@@ -188,7 +188,7 @@ book_ids=66377&book_ids=66378&class=<分类 id>
 | `page` | int | 是 | 页码，从 `1` 开始 |
 | `stream_all` | string | 否 | App 会传；Web 只传 `page`（未带 `stream_all` 也能返回 `ok`） |
 
-响应：`{"status":"ok","count":0,"data":[]}`，`data[]` 是 `Stream` 对象（字段见 [home.md](../home.md#stream)，App 模型还包含 `domain` / `version` / `series` 等，见 [stream.md](../stream.md)）。当前测试账号没有可观看权限且收藏为空，未取得非空样本 ⚠️；切换收藏请用 `/api/v3/stream_toggle_fav`。
+响应：`{"status":"ok","count":1,"data":[Stream]}`，`data[]` 是 `Stream` 对象（字段见 [home.md](../home.md#stream)，详情额外字段见 [stream.md](../stream.md)）。✅ 2026-12-14 实测：用 `/api/v3/stream_toggle_fav` 收藏 1 部動畫后本接口返回 `count=1` + 该 Stream，取消收藏后恢复 `count=0`。非空样例：[`fixtures/favorites-stream-sample.json`](../../fixtures/favorites-stream-sample.json)。切换收藏请用 `/api/v3/stream_toggle_fav`（不是 `favorites/toggle`）。
 
 ## 失败分支
 
